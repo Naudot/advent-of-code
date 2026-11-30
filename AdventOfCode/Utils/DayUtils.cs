@@ -201,4 +201,16 @@ namespace AdventOfCode
 			}
 		}
 	}
+
+
+	public abstract class Day2026 : Day<Day2026>
+	{
+		protected override int Year
+		{
+			get
+			{
+				return 2025;
+			}
+		}
+	}
 }
