@@ -209,7 +209,7 @@ namespace AdventOfCode
 		{
 			get
 			{
-				return 2025;
+				return 2026;
 			}
 		}
 	}
