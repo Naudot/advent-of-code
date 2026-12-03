@@ -6,69 +6,59 @@ namespace AdventOfCode.Year2026
 	{
 		protected override object ResolveFirstPart(string[] input)
 		{
-			string program = input[0];
-
-			int indexOnMap = 0; // Repeating pattern of r o y g b v, index of 0 means red, index of 1 means orange, etc.
-
-			int totalTraveled = 0;
-
-			for (int i = 0; i < program.Length; i++)
-			{
-				int next = CharToValue(program[i]);
-				if (indexOnMap >= next)
-					next += 6;
-				int traveled = Math.Abs(indexOnMap - next);
-				indexOnMap += traveled;
-				totalTraveled += traveled;
-				indexOnMap %= 6;
-			}
-
-			return totalTraveled;
+			return ComputeTraveled(input, false);
 		}
 
 		protected override object ResolveSecondPart(string[] input)
 		{
-			string program = input[0];
+			return ComputeTraveled(input, true);
+		}
 
-			int indexOnMap = 0; // Repeating pattern of r o y g b v, index of 0 means red, index of 1 means orange, etc.
-
+		private int ComputeTraveled(string[] input, bool isSecondPart)
+		{
+			int indexOnMap = 0;
 			int totalTraveled = 0;
 
+			string program = input[0];
 			for (int i = 0; i < program.Length; i++)
 			{
-				int bestIndex = -1;
-				int max = -1;
+				int usedIndex = i;
 
-				for (int j = 0; j < program.Length; j++)
+				if (isSecondPart)
 				{
-					int possibleNext = CharToValue(program[j]);
-					if (indexOnMap >= possibleNext)
-						possibleNext += 6;
-					int possibleNextTraveled = Math.Abs(indexOnMap - possibleNext);
-
-					if (possibleNextTraveled > max)
+					int maxPossibleTravel = -1;
+					for (int j = 0; j < program.Length; j++)
 					{
-						max = possibleNextTraveled;
-						bestIndex = j;
+						int possibleNext = CharToValue(program[j]);
+						if (indexOnMap >= possibleNext)
+							possibleNext += 6;
+						int possibleNextTraveled = Math.Abs(indexOnMap - possibleNext);
+						if (possibleNextTraveled > maxPossibleTravel)
+						{
+							maxPossibleTravel = possibleNextTraveled;
+							usedIndex = j;
+						}
 					}
 				}
 
-				int next = CharToValue(program[bestIndex]);
+				int next = CharToValue(program[usedIndex]);
 				if (indexOnMap >= next)
 					next += 6;
 				int traveled = Math.Abs(indexOnMap - next);
+
 				indexOnMap += traveled;
 				totalTraveled += traveled;
 				indexOnMap %= 6;
 
-				i--;
-				program = program.Remove(bestIndex, 1);
+				if (isSecondPart)
+				{
+					i--;
+					program = program.Remove(usedIndex, 1);
+				}
 			}
 
 			return totalTraveled;
 		}
-
-		// red(r), orange(o), yellow(y), green(g), blue(b), and violet(v)
 
 		private int CharToValue(char c)
 		{
