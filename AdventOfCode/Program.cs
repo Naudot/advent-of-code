@@ -166,7 +166,8 @@
 //new AdventOfCode.Year2025.DayTwelve();
 
 //new AdventOfCode.Year2026.DayOne();
-new AdventOfCode.Year2026.DayTwo();
+//new AdventOfCode.Year2026.DayTwo();
+new AdventOfCode.Year2026.DayThree();
 
 //Day2015.CalculateAndLogResults();
 //Console.WriteLine();
