@@ -1,16 +1,10 @@
-﻿using Newtonsoft.Json.Linq;
-
-namespace AdventOfCode.Year2026
+﻿namespace AdventOfCode.Year2026
 {
 	public class DayFive : Day2026
 	{
-		protected override bool DeactivateJIT
-		{
-			get
-			{
-				return true;
-			}
-		}
+		private static HashSet<int> allPossibleValues = new();
+
+		protected override bool DeactivateJIT { get { return true; } }
 
 		protected override object ResolveFirstPart(string[] input)
 		{
@@ -21,7 +15,7 @@ namespace AdventOfCode.Year2026
 				for (int j = 0; j < instructions.Length; j++)
 					for (int k = 0; k < instructions.Length; k++)
 					{
-						int value = GetValue(instructions, i, j, k);
+						int value = GetValue(instructions, 0, i, j, k);
 						if (!allPossibleValues.ContainsKey(value))
 							allPossibleValues.Add(value, (i, j, k));
 					}
@@ -32,52 +26,77 @@ namespace AdventOfCode.Year2026
 			return allPossibleValues.Keys.Sum();
 		}
 
-		protected override object ResolveSecondPart(string[] input)
+		private static int GetValue(string[] instructions, int startValue, params int[] instructionIndexes)
 		{
-			return 0;
+			int screenValue = startValue;
+			for (int i = 0; i < instructionIndexes.Length; i++)
+				screenValue = ProcessValue(instructions, screenValue, instructionIndexes[i]);
+			return screenValue;
 		}
 
-		private int GetValue(string[] instructions, params int [] instructionIndexes)
+		protected override object ResolveSecondPart(string[] input)
 		{
-			int screenValue = 0;
+			string[] instructions = input[0].Split(" ").Select(l_val => l_val.Replace("[", string.Empty).Replace("]", string.Empty)).ToArray();
 
-			for (int i = 0; i < instructionIndexes.Length; i++)
+			allPossibleValues.Clear();
+			for (int i = 0; i < instructions.Length; i++)
+				GetAllValues(instructions, 0, i);
+			return allPossibleValues.Sum();
+		}
+
+		private static void GetAllValues(string[] instructions, int startValue, int instructionIndex)
+		{
+			int screenValue = ProcessValue(instructions, startValue, instructionIndex);
+
+			if (allPossibleValues.Contains(screenValue))
+				return;
+			allPossibleValues.Add(screenValue);
+
+			for (int i = 0; i < instructions.Length; i++)
+				GetAllValues(instructions, screenValue, i);
+		}
+
+		private static int ProcessValue(string[] instructions, int value, int instructionIndex)
+		{
+			int previousValue = value;
+			string instruction = instructions[instructionIndex];
+
+			if (instruction.StartsWith("*"))
 			{
-				string instruction = instructions[instructionIndexes[i]];
-
-				if (instruction.StartsWith("*"))
-				{
-					screenValue *= int.Parse(instruction.Substring(1));
-				}
-				else if (instruction.StartsWith("/"))
-				{
-					screenValue /= int.Parse(instruction.Substring(1));
-				}
-				else if (instruction.Contains("->"))
-				{
-					int[] values = instruction.Split("->").Select(val => int.Parse(val)).ToArray();
-					string screenValString = screenValue.ToString();
-					screenValString = screenValString.Replace(values[0].ToString(), values[1].ToString());
-					screenValue = int.Parse(screenValString);
-				}
-				else if (instruction == "oct")
-				{
-					screenValue = int.Parse(Convert.ToString(screenValue, 8));
-				}
-				else if (instruction == "bksp")
-				{
-					screenValue /= 10;
-				}
+				value *= int.Parse(instruction.Substring(1));
+			}
+			else if (instruction.StartsWith("/"))
+			{
+				value /= int.Parse(instruction.Substring(1));
+			}
+			else if (instruction.Contains("->"))
+			{
+				int[] values = instruction.Split("->").Select(val => int.Parse(val)).ToArray();
+				string screenValString = value.ToString();
+				screenValString = screenValString.Replace(values[0].ToString(), values[1].ToString());
+				value = int.Parse(screenValString);
+			}
+			else if (instruction == "oct")
+			{
+				value = int.Parse(Convert.ToString(value, 8));
+			}
+			else if (instruction == "bksp")
+			{
+				value /= 10;
+			}
+			else
+			{
+				if (value == 0)
+					value = int.Parse(instruction);
 				else
-				{
-					if (screenValue == 0)
-						screenValue = int.Parse(instruction);
-					else
-						screenValue = (screenValue * 10) + int.Parse(instruction);
-				}
+					value = (value * 10) + int.Parse(instruction);
 			}
 
-			return screenValue;
+			// Cancel any button press which would rise the numbers count to more than 4
+			if (value.ToString().Length > 4)
+				value = previousValue;
+
+			return value;
 		}
 	}
 }
