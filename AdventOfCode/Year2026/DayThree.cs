@@ -47,17 +47,19 @@
 
 					if (c == '#')
 					{
-						for (int secondX = x + 1; secondX < input[x].Length; secondX++)
+						for (int secondY = y; secondY < input.Length; secondY++)
 						{
-							char secondC = input[y][secondX];
-
-							if (secondC == '#')
+							for (int secondX = x + 1; secondX < input[x].Length; secondX++)
 							{
-								int size = secondX - x;
-								if (y + size < input.Length)
+								char secondC = input[secondY][secondX];
+
+								if (secondC == '#')
 								{
-									if (input[y + size][x] == '#' && input[y + size][secondX] == '#')
-										treeCount++;
+									// Check mirror : On doit les obtenir avec les size
+									int sizeY = Math.Abs(secondY - y);
+									int sizeX = Math.Abs(secondX - x);
+
+
 								}
 							}
 						}
