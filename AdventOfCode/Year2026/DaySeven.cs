@@ -1,7 +1,12 @@
-﻿namespace AdventOfCode.Year2026
+﻿using System.Diagnostics;
+using static AdventOfCode.Year2026.DaySeven;
+
+namespace AdventOfCode.Year2026
 {
 	public class DaySeven : Day2026
 	{
+		protected override bool DeactivateJIT => true;
+
 		public enum LocationLinkType
 		{
 			FROM,
@@ -36,21 +41,21 @@
 
 		protected override object ResolveFirstPart(string[] input)
 		{
-			Dictionary<string, Location> locations = GetResolvedLocations(input);
+			Dictionary<string, Location> locations = GetLocations(input, false);
+			ResolvedAllLocationsWithNaiveMethod(locations);
 			return locations["SHOVEL"].X + "," + locations["SHOVEL"].Y;
 		}
 
 		protected override object ResolveSecondPart(string[] input)
 		{
-			Dictionary<string, Location> locations = GetResolvedLocations(input);
+			Dictionary<string, Location> locations = GetLocations(input, true);
+			Resolve(locations, "X");
 			return locations["X"].X + "," + locations["X"].Y;
 		}
 
-		private Dictionary<string, Location> GetResolvedLocations(string[] input)
+		private Dictionary<string, Location> GetLocations(string[] input, bool fromRelationsAreInverted)
 		{
-			// Location by name
 			Dictionary<string, Location> locations = new();
-
 			for (int i = 0; i < input.Length; i++)
 			{
 				string line = input[i];
@@ -66,22 +71,27 @@
 					int fromY = int.Parse(content[2].Split(',')[1]);
 					Location other = GetOrAddLocation(locations, otherName);
 
-					// Creating two ways link
-					location.Links.Add(new()
+					if (fromRelationsAreInverted)
 					{
-						Type = LocationLinkType.FROM,
-						FromLocationName = otherName,
-						FromX = fromX,
-						FromY = fromY
-					});
-
-					other.Links.Add(new()
+						// Creating two ways link
+						location.Links.Add(new()
+						{
+							Type = LocationLinkType.FROM,
+							FromLocationName = otherName,
+							FromX = fromX,
+							FromY = fromY
+						});
+					}
+					else
 					{
-						Type = LocationLinkType.FROM,
-						FromLocationName = name,
-						FromX = -fromX,
-						FromY = -fromY
-					});
+						other.Links.Add(new()
+						{
+							Type = LocationLinkType.FROM,
+							FromLocationName = name,
+							FromX = -fromX,
+							FromY = -fromY
+						});
+					}
 				}
 				else if (line.Contains("between"))
 				{
@@ -120,100 +130,141 @@
 				}
 			}
 
-			List<Location> resolved = locations.Values.Where(loc => loc.IsResolved).ToList();
-			while (resolved.Count != locations.Keys.Count && !locations["SHOVEL"].IsResolved)
+			return locations;
+		}
+
+		private void ResolvedAllLocationsWithNaiveMethod(Dictionary<string, Location> locations)
+		{
+			int resolvedCount = locations.Values.Count(loc => loc.IsResolved);
+			while (resolvedCount != locations.Keys.Count && !locations["SHOVEL"].IsResolved)
 			{
 				foreach (KeyValuePair<string, Location> pair in locations)
 				{
 					Location location = pair.Value;
 
-					if (location.IsResolved)
+					if (!location.IsResolved)
+						continue;
+
+					for (int i = 0; i < location.Links.Count; i++)
 					{
-						for (int i = 0; i < location.Links.Count; i++)
+						LocationLink link = location.Links[i];
+
+						if (link.Type == LocationLinkType.FROM)
 						{
-							LocationLink link = location.Links[i];
+							Location other = GetOrAddLocation(locations, link.FromLocationName);
 
-							if (link.Type == LocationLinkType.FROM)
+							if (!other.IsResolved)
 							{
-								Location other = GetOrAddLocation(locations, link.FromLocationName);
-
-								if (!other.IsResolved)
-								{
-									other.X = location.X - link.FromX;
-									other.Y = location.Y - link.FromY;
-									other.IsResolved = true;
-								}
+								other.X = location.X - link.FromX;
+								other.Y = location.Y - link.FromY;
+								other.IsResolved = true;
+								resolvedCount++;
 							}
+						}
 
-							// Means our location is between first and second
-							if (link.Type == LocationLinkType.BETWEEN)
+						// Means our location is between first and second
+						if (link.Type == LocationLinkType.BETWEEN)
+						{
+							Location leftValue = GetOrAddLocation(locations, link.FirstBetweenLocationName);
+							Location rightValue = GetOrAddLocation(locations, link.SecondBetweenLocationName);
+
+							if (leftValue.IsResolved && !rightValue.IsResolved)
 							{
-								Location leftValue = GetOrAddLocation(locations, link.FirstBetweenLocationName);
-								Location rightValue = GetOrAddLocation(locations, link.SecondBetweenLocationName);
-
-								if (leftValue.IsResolved && !rightValue.IsResolved)
-								{
-									rightValue.X = location.X + (location.X - leftValue.X);
-									rightValue.Y = location.Y + (location.Y - leftValue.Y);
-									rightValue.IsResolved = true;
-								}
-								if (!leftValue.IsResolved && rightValue.IsResolved)
-								{
-									leftValue.X = location.X + (location.X - rightValue.X);
-									leftValue.Y = location.Y + (location.Y - rightValue.Y);
-									leftValue.IsResolved = true;
-								}
+								rightValue.X = location.X + (location.X - leftValue.X);
+								rightValue.Y = location.Y + (location.Y - leftValue.Y);
+								rightValue.IsResolved = true;
+								resolvedCount++;
 							}
-
-							// Means our location is the first of a between relationship
-							if (link.Type == LocationLinkType.FIRST_OUTER_BETWEEN)
+							if (!leftValue.IsResolved && rightValue.IsResolved)
 							{
-								Location middleValue = GetOrAddLocation(locations, link.FirstBetweenLocationName); // Middle value
-								Location rightValue = GetOrAddLocation(locations, link.SecondBetweenLocationName); // Right value
-
-								if (middleValue.IsResolved && !rightValue.IsResolved)
-								{
-									rightValue.X = middleValue.X + (middleValue.X - location.X);
-									rightValue.Y = middleValue.Y + (middleValue.Y - location.Y);
-									rightValue.IsResolved = true;
-								}
-								// When resolving middle value, we do a simple distance calculation
-								if (!middleValue.IsResolved && rightValue.IsResolved)
-								{
-									middleValue.X = (rightValue.X + location.X) / 2;
-									middleValue.Y = (rightValue.Y + location.Y) / 2;
-									middleValue.IsResolved = true;
-								}
+								leftValue.X = location.X + (location.X - rightValue.X);
+								leftValue.Y = location.Y + (location.Y - rightValue.Y);
+								leftValue.IsResolved = true;
+								resolvedCount++;
 							}
+						}
 
-							// Means our location is the third of a between relationship
-							if (link.Type == LocationLinkType.FIRST_OUTER_BETWEEN)
+						// Means our location is the first of a between relationship
+						if (link.Type == LocationLinkType.FIRST_OUTER_BETWEEN)
+						{
+							Location middleValue = GetOrAddLocation(locations, link.FirstBetweenLocationName); // Middle value
+							Location rightValue = GetOrAddLocation(locations, link.SecondBetweenLocationName); // Right value
+
+							if (middleValue.IsResolved && !rightValue.IsResolved)
 							{
-								Location leftValue = GetOrAddLocation(locations, link.FirstBetweenLocationName); // Left value
-								Location middleValue = GetOrAddLocation(locations, link.SecondBetweenLocationName); // Middle value
+								rightValue.X = middleValue.X + (middleValue.X - location.X);
+								rightValue.Y = middleValue.Y + (middleValue.Y - location.Y);
+								rightValue.IsResolved = true;
+								resolvedCount++;
+							}
+							// When resolving middle value, we do a simple distance calculation
+							if (!middleValue.IsResolved && rightValue.IsResolved)
+							{
+								middleValue.X = (rightValue.X + location.X) / 2;
+								middleValue.Y = (rightValue.Y + location.Y) / 2;
+								middleValue.IsResolved = true;
+								resolvedCount++;
+							}
+						}
 
-								if (leftValue.IsResolved && !middleValue.IsResolved)
-								{
-									middleValue.X = (leftValue.X + location.X) / 2;
-									middleValue.Y = (leftValue.Y + location.Y) / 2;
-									middleValue.IsResolved = true;
-								}
-								if (!leftValue.IsResolved && middleValue.IsResolved)
-								{
-									leftValue.X = middleValue.X + (middleValue.X - location.X);
-									leftValue.Y = middleValue.Y + (middleValue.Y - location.Y);
-									leftValue.IsResolved = true;
-								}
+						// Means our location is the third of a between relationship
+						if (link.Type == LocationLinkType.FIRST_OUTER_BETWEEN)
+						{
+							Location leftValue = GetOrAddLocation(locations, link.FirstBetweenLocationName); // Left value
+							Location middleValue = GetOrAddLocation(locations, link.SecondBetweenLocationName); // Middle value
+
+							if (leftValue.IsResolved && !middleValue.IsResolved)
+							{
+								middleValue.X = (leftValue.X + location.X) / 2;
+								middleValue.Y = (leftValue.Y + location.Y) / 2;
+								middleValue.IsResolved = true;
+								resolvedCount++;
+							}
+							if (!leftValue.IsResolved && middleValue.IsResolved)
+							{
+								leftValue.X = middleValue.X + (middleValue.X - location.X);
+								leftValue.Y = middleValue.Y + (middleValue.Y - location.Y);
+								leftValue.IsResolved = true;
+								resolvedCount++;
 							}
 						}
 					}
 				}
 
-				resolved = locations.Values.Where(loc => loc.IsResolved).ToList();
-				Console.WriteLine(resolved.Count + " Resolved");
+				//Console.WriteLine(resolvedCount + " Resolved");
 			}
+		}
 
-			return locations;
+		private void Resolve(Dictionary<string, Location> locations, string name)
+		{
+			Console.WriteLine(name);
+			Location wanted = locations[name];
+
+			if (wanted.IsResolved)
+				return;
+
+			for (int i = 0; i < wanted.Links.Count; i++)
+			{
+				if (wanted.Links[i].Type == LocationLinkType.FROM)
+				{
+					Resolve(locations, wanted.Links[i].FromLocationName);
+
+					wanted.X += wanted.Links[i].FromX;
+					wanted.Y += wanted.Links[i].FromY;
+
+					wanted.IsResolved = true;
+				}
+				else if (wanted.Links[i].Type == LocationLinkType.BETWEEN)
+				{
+					Resolve(locations, wanted.Links[i].FirstBetweenLocationName);
+					Resolve(locations, wanted.Links[i].SecondBetweenLocationName);
+
+					wanted.X = locations[wanted.Links[i].FirstBetweenLocationName].X + locations[wanted.Links[i].SecondBetweenLocationName].X;
+					wanted.Y = locations[wanted.Links[i].FirstBetweenLocationName].Y + locations[wanted.Links[i].SecondBetweenLocationName].Y;
+
+					wanted.IsResolved = true;
+				}
+			}
 		}
 
 		private static Location GetOrAddLocation(Dictionary<string, Location> locations, string name)

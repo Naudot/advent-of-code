@@ -4,7 +4,7 @@
 	{
 		private static HashSet<int> allPossibleValues = new();
 
-		protected override bool DeactivateJIT { get { return true; } }
+		protected override bool DeactivateJIT => true;
 
 		protected override object ResolveFirstPart(string[] input)
 		{
