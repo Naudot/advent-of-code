@@ -80,22 +80,6 @@ namespace AdventOfCode.Year2026
 			return foundIndexes;
 		}
 
-		private static bool IsRepeatingWhileIgnoringUnknowns(string barcode, int repeatLength)
-		{
-			string pattern = barcode[..repeatLength];
-
-			for (int i = repeatLength; i < barcode.Length; i++)
-			{
-				char barcodeChar = barcode[i];
-				char patternChar = pattern[i % repeatLength];
-
-				if (barcodeChar != '?' && patternChar != '?' && barcodeChar != patternChar)
-					return false;
-			}
-
-			return true;
-		}
-
 		private static bool IsRepeating(string barcode, int repeatLength)
 		{
 			string pattern = barcode[..repeatLength];
@@ -110,6 +94,22 @@ namespace AdventOfCode.Year2026
 				for (int i = 0; i < leftToCheck; i++)
 					if (barcode[repeatLength * patternCount + i] != pattern[i])
 						return false;
+
+			return true;
+		}
+
+		private static bool IsRepeatingWhileIgnoringUnknowns(string barcode, int repeatLength)
+		{
+			string pattern = barcode[..repeatLength];
+
+			for (int i = repeatLength; i < barcode.Length; i++)
+			{
+				char barcodeChar = barcode[i];
+				char patternChar = pattern[i % repeatLength];
+
+				if (barcodeChar != '?' && patternChar != '?' && barcodeChar != patternChar)
+					return false;
+			}
 
 			return true;
 		}
