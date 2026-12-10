@@ -464,6 +464,9 @@
     <None Update="Year2025\Resources\inputDayTwo.txt">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="Year2026\Resources\inputDayEight.txt">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="Year2026\Resources\inputDaySeven.txt">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
