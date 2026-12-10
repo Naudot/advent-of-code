@@ -1,5 +1,6 @@
 ﻿namespace AdventOfCode.Year2026
 {
+	// TODO : Utiliser Z3 mais la flemme
 	public class DaySeven : Day2026
 	{
 		protected override bool DeactivateJIT => true;
