@@ -1,7 +1,4 @@
-﻿using System.Diagnostics;
-using static AdventOfCode.Year2026.DaySeven;
-
-namespace AdventOfCode.Year2026
+﻿namespace AdventOfCode.Year2026
 {
 	public class DaySeven : Day2026
 	{

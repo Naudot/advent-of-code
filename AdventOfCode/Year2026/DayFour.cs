@@ -1,38 +1,59 @@
-﻿using AdventOfCode.Year2021;
+﻿using System.Text;
 
 namespace AdventOfCode.Year2026
 {
 	public class DayFour : Day2026
 	{
+		protected override bool DeactivateJIT => true;
+
 		protected override object ResolveFirstPart(string[] input)
 		{
-			Dictionary<string, int> values = new();
+			StringBuilder builder = new();
 
 			int total = 0;
 			for (int i = 0; i < input.Length; i++)
 			{
 				string barcode = input[i];
 
-				List<char> distinctChars = barcode.Distinct().ToList();
-				distinctChars.Remove('?');
+				List<char> charactersList = barcode.Distinct().Where(c => c != '?').ToList();
+				int charCount = charactersList.Count;
 
-				if (distinctChars.Count == 0 || distinctChars.Count == 1)
+				if (charCount == 0 || charCount == 1)
 				{
 					total += 1;
 					continue;
 				}
 
-				barcode = Sanitize(barcode, distinctChars.Count);
+				List<int> unknownIndexes = GetUnknownIndexes(barcode);
+				double numberOfPossibilities = Math.Pow(charCount, unknownIndexes.Count);
 
-				for (int j = 0; j < distinctChars.Count; j++)
+				int fewest = barcode.Length;
+				for (int j = 0; j < numberOfPossibilities; j++)
 				{
-					for (int k = j - 1; k < distinctChars.Count; k++)
-					{
+					builder.Clear();
+					builder.Append(barcode);
 
+					for (int k = 0; k < unknownIndexes.Count; k++)
+					{
+						int charIndex = (j / (int)Math.Pow(charCount, k)) % charCount;
+						int unknownIndex = unknownIndexes[unknownIndexes.Count - 1 - k];
+						builder[unknownIndex] = charactersList[charIndex];
+					}
+
+					for (int k = 1; k < barcode.Length; k++)
+					{
+						if (IsRepeating(builder.ToString(), k))
+						{
+							if (k < fewest)
+								fewest = k;
+							break;
+						}
 					}
 				}
-			}
 
+				if (fewest != int.MaxValue)
+					total += fewest;
+			}
 
 			return total;
 		}
@@ -42,30 +63,33 @@ namespace AdventOfCode.Year2026
 			return 0;
 		}
 
-		private static bool IsRepeating(string sanitizedBarcode, int charCount)
+		private static List<int> GetUnknownIndexes(string bardcode)
 		{
-			string pattern = sanitizedBarcode.Substring(0, charCount);
-			int patternCount = sanitizedBarcode.Length / charCount;
+			List<int> foundIndexes = new();
 
-			for (int i = 1; i < patternCount; i++)
-				if (sanitizedBarcode.Substring(charCount * i, charCount) != pattern)
-					return false;
+			for (int i = 0; i < bardcode.Length; i++)
+				if (bardcode[i] == '?')
+					foundIndexes.Add(i);
 
-			return true;
+			return foundIndexes;
 		}
 
-		private static string Sanitize(string toSanitize, int charCount)
+		private static bool IsRepeating(string barcode, int repeatLength)
 		{
-			bool isRound = (((double)toSanitize.Length / (double)charCount)) % 1 == 0;
+			string pattern = barcode[..repeatLength];
+			int patternCount = barcode.Length / repeatLength;
 
-			if (!isRound)
-			{
-				int wantedCharCount = (int)Math.Ceiling((double)toSanitize.Length / (double)charCount) * charCount;
-				for (int i = toSanitize.Length; i < wantedCharCount; i++)
-					toSanitize += "?";
-			}
+			for (int i = 1; i < patternCount; i++)
+				if (barcode.Substring(repeatLength * i, repeatLength) != pattern)
+					return false;
 
-			return toSanitize;
+			int leftToCheck = barcode.Length % repeatLength;
+			if (leftToCheck != 0)
+				for (int i = 0; i < leftToCheck; i++)
+					if (barcode[repeatLength * patternCount + i] != pattern[i])
+						return false;
+
+			return true;
 		}
 	}
 }
