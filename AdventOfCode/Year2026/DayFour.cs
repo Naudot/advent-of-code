@@ -60,7 +60,13 @@ namespace AdventOfCode.Year2026
 
 		protected override object ResolveSecondPart(string[] input)
 		{
-			return 0;
+			string fullLine = input.Aggregate((str, next) => str + next).Replace("\n", string.Empty);
+
+			for (int i = 2; i < fullLine.Length; i++)
+				if (IsRepeatingWhileIgnoringUnknowns(fullLine, i))
+					return i;
+
+			return -1;
 		}
 
 		private static List<int> GetUnknownIndexes(string bardcode)
@@ -72,6 +78,22 @@ namespace AdventOfCode.Year2026
 					foundIndexes.Add(i);
 
 			return foundIndexes;
+		}
+
+		private static bool IsRepeatingWhileIgnoringUnknowns(string barcode, int repeatLength)
+		{
+			string pattern = barcode[..repeatLength];
+
+			for (int i = repeatLength; i < barcode.Length; i++)
+			{
+				char barcodeChar = barcode[i];
+				char patternChar = pattern[i % repeatLength];
+
+				if (barcodeChar != '?' && patternChar != '?' && barcodeChar != patternChar)
+					return false;
+			}
+
+			return true;
 		}
 
 		private static bool IsRepeating(string barcode, int repeatLength)
