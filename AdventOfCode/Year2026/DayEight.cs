@@ -3,6 +3,7 @@
 	public class DayEight : Day2026
 	{
 		private static readonly Dictionary<int, double> stepMemoization = new();
+		private static Dictionary<double, (int, double)> stepIndexMemoization = new();
 
 		protected override bool DeactivateJIT => true;
 
@@ -91,6 +92,12 @@
 
 		private static int GetStepIndex(string seed, double charIndex, out double leftExtremity)
 		{
+			if (stepIndexMemoization.ContainsKey(charIndex))
+			{
+				leftExtremity = stepIndexMemoization[charIndex].Item2;
+				return stepIndexMemoization[charIndex].Item1;
+			}
+
 			leftExtremity = 0;
 			int seedLength = seed.Length;
 
@@ -116,18 +123,13 @@
 
 			} while (leftExtremity > charIndex || rightExtremity < charIndex);
 
+			stepIndexMemoization.Add(charIndex, (stepIndex, leftExtremity));
 			return stepIndex;
 		}
 
 		private static double AdditionFactorial(int step)
 		{
-			if (step == 0)
-			{
-				stepMemoization[step] = step;
-				return step;
-			}
-
-			double result = stepMemoization[step - 1] + step;
+			double result = step == 0 ? 0 : stepMemoization[step - 1] + step;
 			stepMemoization[step] = result;
 			return result;
 		}
