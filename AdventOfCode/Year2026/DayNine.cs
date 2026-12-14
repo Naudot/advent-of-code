@@ -5,6 +5,7 @@
 		[Flags]
 		private enum Connection
 		{
+			NONE = 0,
 			TOP = 1,
 			BOTTOM = 2,
 			LEFT = 4,
@@ -68,28 +69,24 @@
 				for (int y = 0; y < size; y++)
 					for (int x = 0; x < size; x++)
 					{
-						GridCell cell = map[y, x];
-
-						if (cell.IsResolved)
+						if (map[y, x].IsResolved)
 							continue;
-
-						// J'ai ma cell, je prends les 4 autours, je décris 4 need, si seulement 2 need -> shape obligatoire
 
 						GridCell topCell = y != 0 ? map[y - 1, x] : cellTemplates['#'];
 						GridCell bottomCell = y != size - 1 ? map[y + 1, x] : cellTemplates['#'];
 						GridCell leftCell = x != 0 ? map[y, x - 1] : cellTemplates['#'];
 						GridCell rightCell = x != size - 1 ? map[y, x + 1] : cellTemplates['#'];
 
-						Connection possible = 0;
+						Connection possibleConnections = Connection.NONE;
 
 						if (topCell.Connections.HasFlag(Connection.BOTTOM))
-							possible |= Connection.TOP;
+							possibleConnections |= Connection.TOP;
 						if (bottomCell.Connections.HasFlag(Connection.TOP))
-							possible |= Connection.BOTTOM;
+							possibleConnections |= Connection.BOTTOM;
 						if (leftCell.Connections.HasFlag(Connection.RIGHT))
-							possible |= Connection.LEFT;
+							possibleConnections |= Connection.LEFT;
 						if (rightCell.Connections.HasFlag(Connection.LEFT))
-							possible |= Connection.RIGHT;
+							possibleConnections |= Connection.RIGHT;
 
 						List<char> possibleShapes = new();
 
@@ -98,9 +95,9 @@
 							if (pair.Value.Character == '.' || pair.Value.Character == '#')
 								continue;
 
-							if (possible.HasFlag(pair.Value.Connections))
+							// Check each adjacent cell for compatibility if not an unknown cell (.)
+							if (possibleConnections.HasFlag(pair.Value.Connections))
 							{
-								// Check si la shape est possible ici
 								GridCell templateCell = pair.Value;
 
 								if ((templateCell.Connections.HasFlag(Connection.TOP) && !topCell.Connections.HasFlag(Connection.BOTTOM))
@@ -129,8 +126,7 @@
 
 						if (possibleShapes.Count == 1)
 						{
-							cell = cellTemplates[possibleShapes[0]];
-							map[y, x] = cell;
+							map[y, x] = cellTemplates[possibleShapes[0]];
 							cellsFound++;
 						}
 					}
