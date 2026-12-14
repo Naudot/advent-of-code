@@ -12,7 +12,14 @@
 			ALL = TOP | BOTTOM | LEFT | RIGHT
 		}
 
-		protected override bool DeactivateJIT => true;
+		private struct GridCell
+		{
+			public char Character;
+			public int PrintMicroseconds;
+			public Connection Connections;
+
+			public bool IsResolved => Character != '.';
+		}
 
 		private Dictionary<char, GridCell> cellTemplates = new()
 		{
@@ -26,10 +33,12 @@
 			{ 'J', new() { Character = 'J', PrintMicroseconds = 13, Connections = Connection.TOP | Connection.LEFT } }
 		};
 
+		protected override bool DeactivateJIT => true;
+
 		protected override object ResolveFirstPart(string[] input)
 		{
 			GridCell[,] map = ResolveMap(input);
-			return CalculateMap(map);
+			return CalculateMap(map, input.Length);
 		}
 
 		protected override object ResolveSecondPart(string[] input)
@@ -38,7 +47,7 @@
 
 			// Step 2 : for each contiguous set of . find a workable board and apply it to the map
 
-			return CalculateMap(map);
+			return CalculateMap(map, input.Length);
 		}
 
 		private GridCell[,] ResolveMap(string[] input)
@@ -46,16 +55,10 @@
 			// Map building
 			int size = input.Length;
 			GridCell[,] map = new GridCell[size, size];
-			GridCell cell;
 
 			for (int y = 0; y < size; y++)
 				for (int x = 0; x < size; x++)
-				{
-					cell = cellTemplates[input[y][x]];
-					cell.X = x;
-					cell.Y = y;
-					map[y, x] = cell;
-				}
+					map[y, x] = cellTemplates[input[y][x]];
 
 			// Map resolve
 			int cellsFound;
@@ -65,7 +68,7 @@
 				for (int y = 0; y < size; y++)
 					for (int x = 0; x < size; x++)
 					{
-						cell = map[y, x];
+						GridCell cell = map[y, x];
 
 						if (cell.IsResolved)
 							continue;
@@ -127,8 +130,6 @@
 						if (possibleShapes.Count == 1)
 						{
 							cell = cellTemplates[possibleShapes[0]];
-							cell.X = x;
-							cell.Y = y;
 							map[y, x] = cell;
 							cellsFound++;
 						}
@@ -139,39 +140,15 @@
 			return map;
 		}
 
-		private long CalculateMap(GridCell[,] map)
+		private long CalculateMap(GridCell[,] map, int size)
 		{
 			long result = 0;
 
-			for (int y = 0; y < map.Length; y++)
-			{
-				for (int x = 0; x < map.Length; x++)
-				{
-					long positionFactor = 1 + y + 1000 * x;
-					result += positionFactor * cellTemplates[map[y, x].Character].PrintMicroseconds;
-
-					Console.Write(map[y, x].Character);
-				}
-				Console.WriteLine();
-			}
+			for (int y = 0; y < size; y++)
+				for (int x = 0; x < size; x++)
+					result += (1 + y + 1000 * x) * cellTemplates[map[y, x].Character].PrintMicroseconds;
 
 			return result;
-		}
-
-		private struct GridCell
-		{
-			public char Character;
-			public int X;
-			public int Y;
-			public int PrintMicroseconds;
-			public Connection Connections;
-
-			public bool IsResolved => Character != '.';
-
-			//public bool IsCompatible(GridCell otherCell)
-			//{
-
-			//}
 		}
 	}
 }
